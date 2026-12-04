@@ -1,0 +1,476 @@
+{
+    "statuses": {
+        "New": {
+            "label": "New",
+            "terminal": false,
+            "open": true,
+            "transitions": [
+                "Approved",
+                "Rejected",
+                "Cancelled",
+                "Expired"
+            ]
+        },
+        "Approved": {
+            "label": "Approved",
+            "terminal": true,
+            "open": false,
+            "transitions": [
+                "Rejected",
+                "New",
+                "Cancelled"
+            ]
+        },
+        "Rejected": {
+            "label": "Rejected",
+            "terminal": true,
+            "open": false,
+            "transitions": [
+                "New"
+            ]
+        },
+        "Cancelled": {
+            "label": "Cancelled",
+            "terminal": true,
+            "open": false,
+            "transitions": []
+        },
+        "Expired": {
+            "label": "Expired",
+            "terminal": true,
+            "open": false,
+            "transitions": [
+                "New"
+            ]
+        }
+    },
+    "rows": [
+        {
+            "id": 1,
+            "status": "Rejected",
+            "author": {
+                "type": "user",
+                "id": 1
+            },
+            "type": "leave",
+            "title": "Holiday",
+            "description": "Two weeks.",
+            "meta": {
+                "days": 10,
+                "paid": true
+            },
+            "require_approvals_from": [
+                2,
+                3
+            ],
+            "expires_at": null,
+            "rounds": [
+                {
+                    "subject_type": "request",
+                    "rule": "unanimous",
+                    "quorum": null,
+                    "required_approvers": 2,
+                    "staged": false,
+                    "reject_on_stage_rejection": true,
+                    "workflow": null,
+                    "status": "approved",
+                    "expires_at": null,
+                    "approvers": [
+                        {
+                            "type": "user",
+                            "id": 2
+                        },
+                        {
+                            "type": "user",
+                            "id": 3
+                        }
+                    ],
+                    "stages": []
+                },
+                {
+                    "subject_type": "request",
+                    "rule": "unanimous",
+                    "quorum": null,
+                    "required_approvers": 2,
+                    "staged": false,
+                    "reject_on_stage_rejection": true,
+                    "workflow": null,
+                    "status": "rejected",
+                    "expires_at": null,
+                    "approvers": [
+                        {
+                            "type": "user",
+                            "id": 2
+                        },
+                        {
+                            "type": "user",
+                            "id": 3
+                        }
+                    ],
+                    "stages": []
+                }
+            ]
+        },
+        {
+            "id": 2,
+            "status": "Cancelled",
+            "author": {
+                "type": "user",
+                "id": 2
+            },
+            "type": null,
+            "title": null,
+            "description": null,
+            "meta": null,
+            "require_approvals_from": null,
+            "expires_at": null,
+            "rounds": []
+        },
+        {
+            "id": 3,
+            "status": "New",
+            "author": null,
+            "type": null,
+            "title": null,
+            "description": null,
+            "meta": null,
+            "require_approvals_from": [
+                1,
+                2,
+                3
+            ],
+            "expires_at": "2026-10-02 12:00:00",
+            "rounds": [
+                {
+                    "subject_type": "request",
+                    "rule": "quorum",
+                    "quorum": 2,
+                    "required_approvers": 3,
+                    "staged": false,
+                    "reject_on_stage_rejection": true,
+                    "workflow": null,
+                    "status": "expired",
+                    "expires_at": "2026-10-02 12:00:00",
+                    "approvers": [
+                        {
+                            "type": "user",
+                            "id": 1
+                        },
+                        {
+                            "type": "user",
+                            "id": 2
+                        },
+                        {
+                            "type": "user",
+                            "id": 3
+                        }
+                    ],
+                    "stages": []
+                },
+                {
+                    "subject_type": "request",
+                    "rule": "quorum",
+                    "quorum": 2,
+                    "required_approvers": 3,
+                    "staged": false,
+                    "reject_on_stage_rejection": true,
+                    "workflow": null,
+                    "status": "pending",
+                    "expires_at": "2026-10-02 12:00:00",
+                    "approvers": [
+                        {
+                            "type": "user",
+                            "id": 1
+                        },
+                        {
+                            "type": "user",
+                            "id": 2
+                        },
+                        {
+                            "type": "user",
+                            "id": 3
+                        }
+                    ],
+                    "stages": []
+                }
+            ]
+        },
+        {
+            "id": 4,
+            "status": "Rejected",
+            "author": null,
+            "type": null,
+            "title": null,
+            "description": null,
+            "meta": null,
+            "require_approvals_from": null,
+            "expires_at": null,
+            "rounds": [
+                {
+                    "subject_type": "request",
+                    "rule": "unanimous",
+                    "quorum": null,
+                    "required_approvers": 2,
+                    "staged": true,
+                    "reject_on_stage_rejection": true,
+                    "workflow": null,
+                    "status": "rejected",
+                    "expires_at": null,
+                    "approvers": [],
+                    "stages": [
+                        {
+                            "name": "manager",
+                            "rule": "unanimous",
+                            "status": "approved"
+                        },
+                        {
+                            "name": "finance",
+                            "rule": "any",
+                            "status": "rejected"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": 5,
+            "status": "Approved",
+            "author": null,
+            "type": null,
+            "title": null,
+            "description": null,
+            "meta": null,
+            "require_approvals_from": [
+                4
+            ],
+            "expires_at": null,
+            "rounds": [
+                {
+                    "subject_type": "request",
+                    "rule": "unanimous",
+                    "quorum": null,
+                    "required_approvers": 1,
+                    "staged": false,
+                    "reject_on_stage_rejection": true,
+                    "workflow": null,
+                    "status": "approved",
+                    "expires_at": null,
+                    "approvers": [
+                        {
+                            "type": "user",
+                            "id": 4
+                        }
+                    ],
+                    "stages": []
+                }
+            ]
+        },
+        {
+            "id": 6,
+            "status": "Expired",
+            "author": {
+                "type": "user",
+                "id": 3
+            },
+            "type": null,
+            "title": null,
+            "description": null,
+            "meta": null,
+            "require_approvals_from": null,
+            "expires_at": "2026-10-01 11:59:00",
+            "rounds": []
+        }
+    ],
+    "events": [
+        {
+            "event": "RequestCreated",
+            "request": 1
+        },
+        {
+            "event": "ApprovalRecorded",
+            "request": 1,
+            "actor": {
+                "type": "user",
+                "id": 2
+            }
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 1,
+            "status": "Approved"
+        },
+        {
+            "event": "ApprovalRecorded",
+            "request": 1,
+            "actor": {
+                "type": "user",
+                "id": 3
+            }
+        },
+        {
+            "event": "ApprovalRevoked",
+            "request": 1,
+            "actor": {
+                "type": "user",
+                "id": 2
+            }
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 1,
+            "status": "New"
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 1,
+            "status": "Rejected"
+        },
+        {
+            "event": "RequestRejected",
+            "request": 1,
+            "actor": {
+                "type": "user",
+                "id": 3
+            }
+        },
+        {
+            "event": "RequestCreated",
+            "request": 2
+        },
+        {
+            "event": "ApprovalRecorded",
+            "request": 2,
+            "actor": {
+                "type": "user",
+                "id": 1
+            }
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 2,
+            "status": "Approved"
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 2,
+            "status": "Rejected"
+        },
+        {
+            "event": "RequestRejected",
+            "request": 2,
+            "actor": {
+                "type": "user",
+                "id": 3
+            }
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 2,
+            "status": "Cancelled"
+        },
+        {
+            "event": "RequestCancelled",
+            "request": 2
+        },
+        {
+            "event": "RequestCreated",
+            "request": 3
+        },
+        {
+            "event": "ApprovalRecorded",
+            "request": 3,
+            "actor": {
+                "type": "user",
+                "id": 1
+            }
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 3,
+            "status": "Expired"
+        },
+        {
+            "event": "RequestExpired",
+            "request": 3
+        },
+        {
+            "event": "ApprovalRevoked",
+            "request": 3,
+            "actor": {
+                "type": "user",
+                "id": 1
+            }
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 3,
+            "status": "New"
+        },
+        {
+            "event": "RequestCreated",
+            "request": 4
+        },
+        {
+            "event": "ApprovalRecorded",
+            "request": 4,
+            "actor": {
+                "type": "user",
+                "id": 1
+            }
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 4,
+            "status": "Rejected"
+        },
+        {
+            "event": "RequestRejected",
+            "request": 4,
+            "actor": {
+                "type": "user",
+                "id": 2
+            }
+        },
+        {
+            "event": "RequestCreated",
+            "request": 5
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 5,
+            "status": "Approved"
+        },
+        {
+            "event": "ApprovalRecorded",
+            "request": 5,
+            "actor": {
+                "type": "user",
+                "id": 4
+            }
+        },
+        {
+            "event": "RequestCreated",
+            "request": 6
+        },
+        {
+            "event": "RequestStatusChanged",
+            "request": 6,
+            "status": "Expired"
+        },
+        {
+            "event": "RequestExpired",
+            "request": 6
+        }
+    ],
+    "sweep": {
+        "dry_run": 1,
+        "expired": 1
+    },
+    "errors": {
+        "request_already_resolved": "The request is already resolved (Cancelled) and cannot be changed.",
+        "request_already_resolved_expired": "The request is already resolved (Expired) and cannot be changed.",
+        "invalid_status_transition": "Cannot transition a request from Rejected to Approved.",
+        "approver_missing": "The approval round cannot be reopened: approver user #4 no longer exists.",
+        "mixed_approvers": "An approval request takes either flat approvers (from()) or stages (stages()), not both."
+    }
+}

@@ -1,39 +1,59 @@
-//! Package Template for Laravel Rust.
+//! # Requests for Laravel Rust
+//!
+//! Requests from your models (a leave request, a purchase order, an access request) decided
+//! through the approvals engine: declared approvers under a unanimous, quorum, any or weighted
+//! rule, a staged pipeline, or a named workflow preset. A guarded status lifecycle keeps a
+//! cancelled request cancelled and an expired one closed until it is reopened; reopening replays
+//! the finished round; deadlines expire requests one by one or through the `requests:expire`
+//! sweep. The Rust twin of `requests-for-laravel`: same table, same rules, same messages.
 //!
 //! The public API comes in three layers that run the same code:
 //!
-//! - [`package_template()`]: the facade stand-in, resolving the [`PackageTemplateApi`] contract
-//!   from the container (a test can swap in [`PackageTemplateFake`]);
-//! - [`PackageTemplateManager`]: the contract's implementation, for dependency injection;
+//! - [`requests()`] and [`make()`]: the facade stand-ins, resolving the [`RequestsApi`] contract
+//!   from the container (a test can swap in [`RequestsFake`]);
+//! - [`RequestsManager`]: the contract's implementation, for dependency injection;
 //! - [`actions`]: the use cases themselves.
 //!
-//! Register [`PackageTemplateServiceProvider`] in your application:
+//! Authors opt in with one line, [`HasRequests`].
 //!
 //! ```ignore
-//! Application::configure().with_providers(|providers| {
-//!     providers.add(package_template_for_rust_laravel::PackageTemplateServiceProvider);
-//! });
+//! providers.add(ApprovalsServiceProvider::new().approver::<User>());
+//! providers.add(RequestsServiceProvider::new().approver::<User>());
+//!
+//! let request = make().author(ModelRef::of(&ada)).require_approvals_from([ModelRef::of(&bob)]).create().await?;
+//! let request = requests().await?.approve(&request, &ModelRef::of(&bob), None).await?;
 //! ```
 
-use laravel::container::Inject;
-
 pub mod actions;
+/// The `requests:expire` console command.
+pub mod commands;
 mod config;
 mod contract;
+pub mod data;
+mod enums;
+mod error;
+pub mod events;
 mod fake;
+mod helper;
+/// The listener that mirrors approval rounds onto requests.
+pub mod listeners;
 mod manager;
+mod models;
 mod provider;
+mod support;
+mod traits;
 
-pub use config::PackageTemplateConfig;
-pub use contract::PackageTemplateApi;
-pub use fake::PackageTemplateFake;
-pub use manager::PackageTemplateManager;
-pub use provider::PackageTemplateServiceProvider;
+pub use config::{RequestsConfig, Ttl};
+pub use contract::RequestsApi;
+pub use data::NewRequest;
+pub use enums::Status;
+pub use error::RequestsError;
+pub use fake::{RecordedDecision, RequestsFake};
+pub use helper::{PendingRequest, make, requests};
+pub use manager::RequestsManager;
+pub use models::{Request, RequestFactory};
+pub use provider::RequestsServiceProvider;
+pub use traits::HasRequests;
 
-/// The translation namespace: `package-template::messages.greeting`.
-pub const NAMESPACE: &str = "package-template";
-
-/// The package's API, as registered in the container: the manager, or a fake in tests.
-pub async fn package_template() -> laravel::Result<Inject<dyn PackageTemplateApi>> {
-    laravel::resolve::<dyn PackageTemplateApi>().await
-}
+/// The translation namespace: `requests::messages.request_already_resolved`.
+pub const NAMESPACE: &str = "requests";
