@@ -11,25 +11,33 @@ use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::config::RequestsConfig;
 use crate::enums::Status;
-use crate::error::{RequestsError, framework};
+use crate::error::RequestsError;
 use crate::events::{RequestCancelled, RequestExpired, RequestRejected, RequestStatusChanged};
 use crate::models::Request;
-use crate::support::guard;
+use crate::support::{committed, guard};
+
+/// How many times a status write runs before a deadlock is returned. Approvals locks a round
+/// before its request (a deciding approval's listener) while the writer locks the request before
+/// its round (a cancel or an expiry closing it), so the two can deadlock on a server database:
+/// the loser runs again, as approvals' own writes do.
+const ATTEMPTS: u32 = 3;
 
 /// Runs `work` in a transaction that holds the lock on the request's row, given the locked
 /// status. The request's status and expiry are brought up to date from the locked row first;
-/// once the work succeeds the caller's copy is the working copy.
-pub(crate) async fn locked<T>(
+/// once the work succeeds the caller's copy is the working copy. A deadlock runs it again from
+/// the start, and a failure after the commit (a host listener) is reported, not returned.
+pub(crate) async fn locked<T: Send>(
     request: &mut Request,
-    work: impl AsyncFnOnce(Status, &mut Request) -> Result<T, RequestsError>,
+    work: impl AsyncFnOnce(Status, &mut Request) -> Result<T, RequestsError> + Clone + Send,
 ) -> Result<T, RequestsError> {
-    let mut working = request.clone();
-    let result = laravel::db::transaction(async |_tx| {
-        let from = lock(&mut working).await.map_err(framework)?;
-        work(from, &mut working).await.map_err(framework)
+    let base: &Request = request;
+    let (result, working) = committed::transaction(ATTEMPTS, async move || {
+        let mut working = base.clone();
+        let from = lock(&mut working).await?;
+        let result = work(from, &mut working).await?;
+        Ok((result, working))
     })
-    .await
-    .map_err(RequestsError::lift)?;
+    .await?;
     *request = working;
     Ok(result)
 }

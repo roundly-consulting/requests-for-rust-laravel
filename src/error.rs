@@ -61,10 +61,12 @@ pub enum RequestsError {
     #[status(404)]
     MissingRequest(i64),
 
-    /// An approvals refusal: an outsider deciding, an unknown workflow, a quorum the approvers
-    /// can never meet. Responds 422: the status derive can't forward approvals' own status.
+    /// An approvals refusal: an outsider deciding (403), a finished round (409), an unknown
+    /// workflow, a quorum the approvers can never meet (422). Responds with approvals' own status.
     #[error(transparent)]
-    #[status(422)]
+    // The derive's status expression sees the error as `__laravel_error`; `tests/errors.rs` pins
+    // that approvals' status comes through.
+    #[status(approvals_status(__laravel_error))]
     Approvals(Box<ApprovalsError>),
 
     /// A setting the package can't run with (the PHP `InvalidConfigurationException`).
@@ -114,10 +116,23 @@ impl RequestsError {
     }
 }
 
-/// The package error as a framework error, unwrapping a framework error it wrapped.
+/// The status an approvals refusal responds with: approvals' own.
+fn approvals_status(error: &RequestsError) -> laravel::http::StatusCode {
+    match error {
+        RequestsError::Approvals(approvals) => laravel::Error::from((**approvals).clone()).status(),
+        _ => laravel::http::StatusCode::UNPROCESSABLE_ENTITY,
+    }
+}
+
+/// The package error as a framework error, unwrapping a framework error it (or approvals inside
+/// it) wrapped, so a deadlock stays recognisable to the transaction that retries it.
 pub(crate) fn framework(error: RequestsError) -> laravel::Error {
     match error {
         RequestsError::Framework(inner) => inner,
+        RequestsError::Approvals(approvals) => match *approvals {
+            ApprovalsError::Framework(inner) => inner,
+            other => laravel::Error::from(RequestsError::Approvals(Box::new(other))),
+        },
         other => laravel::Error::from(other),
     }
 }

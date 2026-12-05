@@ -35,7 +35,7 @@ pub struct RequestsConfig {
 
     /// How many minutes a request created without an expiry lives (`REQUESTS_DEFAULT_TTL`, 1 to
     /// 52 560 000; blank = requests don't expire by default).
-    #[env("REQUESTS_DEFAULT_TTL", default = "")]
+    #[env("REQUESTS_DEFAULT_TTL", default = Ttl(None))]
     pub default_ttl: Ttl,
 }
 
@@ -49,14 +49,25 @@ impl RequestsConfig {
     ///
     /// # Errors
     ///
-    /// The first problem: a key type other than `bigint`.
+    /// The first problem: a key type other than `bigint`, or a default TTL set in code outside
+    /// 1 to [`Ttl::MAX_MINUTES`] minutes.
     pub fn validate(&self) -> Result<(), ConfigError> {
         ensure_one_of("requests.key_type", or_bigint(&self.key_type), &["bigint"])?;
         ensure_one_of(
             "requests.primary_key_type",
             or_bigint(&self.primary_key_type),
             &["bigint"],
-        )
+        )?;
+        if let Some(minutes) = self.default_ttl.0
+            && !(1..=Ttl::MAX_MINUTES).contains(&minutes)
+        {
+            return Err(ConfigError::invalid(
+                "requests.default_ttl",
+                minutes,
+                format!("a whole number of minutes between 1 and {}", Ttl::MAX_MINUTES),
+            ));
+        }
+        Ok(())
     }
 
     /// Whether the lifecycle graph is enforced.
@@ -100,20 +111,6 @@ impl FromStr for Ttl {
                 "expected a whole number of minutes between 1 and {}, got [{value}]",
                 Self::MAX_MINUTES
             )),
-        }
-    }
-}
-
-impl From<&str> for Ttl {
-    /// A default written in code.
-    ///
-    /// # Panics
-    ///
-    /// On a value that isn't a TTL: a bug in the package.
-    fn from(value: &str) -> Self {
-        match value.parse() {
-            Ok(ttl) => ttl,
-            Err(error) => panic!("the default `{value}` is invalid: {error}"),
         }
     }
 }

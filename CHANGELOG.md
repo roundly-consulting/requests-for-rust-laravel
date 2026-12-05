@@ -20,3 +20,19 @@ All notable changes to `requests-for-rust-laravel` are documented in this file. 
   `RequestCreated`, `RequestStatusChanged`, `RequestRejected`, `RequestCancelled`,
   `RequestExpired`, `ApprovalRecorded` and `ApprovalRevoked` events.
 - `HasRequests` for authors, query scopes, a factory and `RequestsFake`.
+
+### Fixed
+
+- A listener that fails after a write committed (approvals' `ApprovalRoundOpened`, a host listener
+  on `Request`) is reported, not returned: `create`, `cancel`, `expire`, `reopen` and lone decisions
+  return the stored request and still fire their events, so a retry never stores a second request.
+- Status writes run again (three attempts) when the database cancels them for a deadlock with a
+  resolving approval.
+- `RequestsError::Approvals` responds with approvals' own status (403, 409 or 422), not always 422.
+- `RequestsConfig::validate()` checks a `default_ttl` set in code.
+- `RequestsFake::create` gives each unsaved request its own key below zero, so its assertions tell
+  two apart.
+
+### Removed
+
+- `From<&str> for Ttl`, which panicked on a bad value; the default is `Ttl(None)`.

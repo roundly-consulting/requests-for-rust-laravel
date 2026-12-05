@@ -1,6 +1,7 @@
 //! A recording test double for the API (the PHP `Requests::fake()`).
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicI64, Ordering};
 
 use package_toolkit_for_rust_laravel::async_trait;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
@@ -46,8 +47,9 @@ struct Records {
 }
 
 /// The package's API for host tests (the PHP `Requests::fake()`). Nothing is written: `create`
-/// records the input and returns the unsaved request it would store (key `0`; a refused input is
-/// still recorded, then fails as the manager refuses it); decisions, reopens, cancels and expiries
+/// records the input and returns the unsaved request it would store, under a key of its own below
+/// zero (`-1`, `-2`, …), so the assertions tell two created requests apart as the PHP fake's
+/// instance match does (a refused input is still recorded, then fails as the manager refuses it); decisions, reopens, cancels and expiries
 /// are recorded and the request comes back as given; `expire_due` is recorded and only counts the
 /// due requests. `can_transition` and `authored_by` answer for real.
 ///
@@ -61,6 +63,7 @@ struct Records {
 pub struct RequestsFake {
     manager: RequestsManager,
     records: Mutex<Records>,
+    keys: AtomicI64,
 }
 
 impl RequestsFake {
@@ -297,7 +300,9 @@ fn decision(request: &Request, actor: &ModelRef, reason: Option<String>) -> Reco
 impl RequestsApi for RequestsFake {
     async fn create(&self, input: NewRequest) -> Result<Request, RequestsError> {
         self.record(|records| records.created.push(input.clone()));
-        Ok(draft::from(&input)?.unsaved(input))
+        let mut request = draft::from(&input)?.unsaved(input);
+        request.id = -(self.keys.fetch_add(1, Ordering::Relaxed) + 1);
+        Ok(request)
     }
 
     async fn approve(

@@ -2,10 +2,10 @@ use approvals_for_rust_laravel::{OpenRequest, OpenStagedRequest, OpenWorkflowReq
 use laravel::model::create;
 
 use crate::data::NewRequest;
-use crate::error::{RequestsError, framework};
+use crate::error::RequestsError;
 use crate::events::RequestCreated;
 use crate::models::Request;
-use crate::support::draft;
+use crate::support::{committed, draft};
 
 /// Creates a request and opens its approval round, as one unit (the PHP `CreateRequest`): a
 /// request whose round failed to open (an unknown preset, an unreachable quorum) must not survive
@@ -25,7 +25,9 @@ impl CreateRequest {
         Self
     }
 
-    /// Creates the request; `RequestCreated` fires once it is committed.
+    /// Creates the request; `RequestCreated` fires once it is committed. A listener that fails
+    /// after the commit (approvals' `ApprovalRoundOpened`, a host listener on the model) is
+    /// reported, and the stored request still comes back.
     ///
     /// # Errors
     ///
@@ -34,7 +36,7 @@ impl CreateRequest {
     /// refusal to open the round as [`RequestsError::Approvals`].
     pub async fn execute(&self, input: NewRequest) -> Result<Request, RequestsError> {
         let draft = draft::from(&input)?;
-        let request = laravel::db::transaction(async |_tx| {
+        let request = committed::transaction(1, async || {
             let (author_type, author_id) = draft.author.clone().unzip();
             let request = create!(Request {
                 status: input.status,
@@ -48,11 +50,10 @@ impl CreateRequest {
                 expires_at: draft.expires_at,
             })
             .await?;
-            open_round(&request, &input).await.map_err(framework)?;
+            open_round(&request, &input).await?;
             Ok(request)
         })
-        .await
-        .map_err(RequestsError::lift)?;
+        .await?;
         RequestCreated {
             request: request.clone(),
         }

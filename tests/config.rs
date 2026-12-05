@@ -100,10 +100,20 @@ fn the_ttl_takes_whole_minutes_in_range_only() {
     assert_eq!("1".parse::<Ttl>(), Ok(Ttl(Some(1))));
 }
 
-#[test]
-#[should_panic(expected = "the default `x` is invalid")]
-fn an_invalid_code_default_panics() {
-    let _ = Ttl::from("x");
+#[laravel::test]
+async fn a_default_ttl_set_in_code_out_of_range_stops_the_boot() {
+    for minutes in [0, -5, Ttl::MAX_MINUTES + 1] {
+        let error = common::configure_with(common::provider(), &[])
+            .with_config(move |config, _| {
+                config.section_mut::<RequestsConfig>().default_ttl = Ttl(Some(minutes));
+            })
+            .create()
+            .boot()
+            .await
+            .err()
+            .unwrap_or_else(|| panic!("a default TTL of {minutes} booted"));
+        assert!(error.to_string().contains("requests.default_ttl"), "{error}");
+    }
 }
 
 #[laravel::test]

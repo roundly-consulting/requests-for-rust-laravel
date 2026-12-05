@@ -15,7 +15,7 @@ use package_toolkit_for_rust_laravel::async_trait;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 use requests_for_rust_laravel::{HasRequests, RequestsServiceProvider};
 
-laravel::db::migrations!(fn fixture_migrations = "tests/migrations");
+laravel::db::migrations!(pub fn fixture_migrations = "tests/migrations");
 
 pub const DIR: &str = env!("CARGO_MANIFEST_DIR");
 

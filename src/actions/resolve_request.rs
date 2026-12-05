@@ -121,7 +121,7 @@ async fn decide_alone(
 ) -> Result<bool, RequestsError> {
     writer::locked(request, async |from, working| {
         let moves = writer::permits(from, to, true)?;
-        decide(working, actor, reason, to).await?;
+        decide(working, actor, reason.clone(), to).await?;
         if moves {
             writer::write(working, to).await?;
         }
@@ -140,13 +140,12 @@ async fn reopen(mut request: Request, actor: &ModelRef, reason: Option<String>) 
     // Reopening changes the outcome as much as a decision does, and approvals' gate is otherwise
     // reached only through the withdrawal below, which a closed round skips.
     gate::authorize(actor, &request.model_ref()).await?;
-    let mut withdrawn = false;
-    let mut reopened = false;
-    let status_changed = writer::locked(&mut request, async |from, working| {
+    let (status_changed, withdrawn, reopened) = writer::locked(&mut request, async |from, working| {
         let moves = writer::permits(from, Status::New, true)?;
+        let mut withdrawn = false;
         if accepts_decisions(working).await? {
             let mut cancel = Cancel::new(working.model_ref(), actor.clone());
-            cancel.reason = reason;
+            cancel.reason.clone_from(&reason);
             withdrawn = approvals().await?.cancel(cancel).await?.is_some();
         }
         if moves {
@@ -166,8 +165,8 @@ async fn reopen(mut request: Request, actor: &ModelRef, reason: Option<String>) 
                 writer::write(working, Status::New).await?;
             }
         }
-        reopened = RestartApprovalRound.execute(working).await?.is_some();
-        Ok(moves)
+        let reopened = RestartApprovalRound.execute(working).await?.is_some();
+        Ok((moves, withdrawn, reopened))
     })
     .await?;
     // ApprovalRevoked is the reopen signal: the actor's decision was withdrawn, or the request

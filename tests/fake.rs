@@ -36,7 +36,7 @@ async fn records_every_call_without_writing(app: Application) -> laravel::Result
         .require_approvals_from([r(&bob), r(&bob)])
         .create()
         .await?;
-    assert_eq!(draft.id, 0);
+    assert_eq!(draft.id, -1);
     assert_eq!(draft.title.as_deref(), Some("Holiday"));
     assert_eq!(draft.required_approver_ids(), vec![bob.id]);
     fake.assert_created(None);
@@ -162,4 +162,19 @@ type Check = (&'static str, fn(&RequestsFake));
 
 fn r_static() -> package_toolkit_for_rust_laravel::reference::ModelRef {
     package_toolkit_for_rust_laravel::reference::ModelRef::new("user", 1)
+}
+
+#[laravel::test(app = common::create)]
+async fn tells_two_created_requests_apart(app: Application) -> laravel::Result<()> {
+    let ada = user("ada").await?;
+    let fake = fake(&app);
+    let first = make().title("first").create().await?;
+    let second = make().title("second").create().await?;
+
+    requests().await?.approve(&first, &r(&ada), None).await?;
+
+    assert_ne!(first.id, second.id);
+    fake.assert_approved(&first, Some(&r(&ada)), None);
+    assert!(!fake.approved()[0].matches(&second, None, None));
+    Ok(())
 }
