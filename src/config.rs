@@ -41,6 +41,12 @@ pub struct RequestsConfig {
 
 impl RequestsConfig {
     /// The settings of the running application.
+    ///
+    /// # Panics
+    ///
+    /// Outside a running application, as `laravel::config()` does. [`requests()`](crate::requests)
+    /// and every [`RequestsManager`](crate::RequestsManager) method check first and return an
+    /// error there instead.
     pub fn current() -> Self {
         laravel::config().section::<Self>().clone()
     }

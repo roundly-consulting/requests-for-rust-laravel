@@ -15,11 +15,13 @@ pub(crate) async fn authorize(actor: &ModelRef, subject: &ModelRef) -> Result<()
     if !config.authorization.0 {
         return Ok(());
     }
-    let gate = laravel::resolve::<dyn DecisionGate>().await.map_err(|_| {
-        ApprovalsError::InvalidConfiguration(
-            "[APPROVALS_AUTHORIZATION] is on, but no DecisionGate is bound in the container.".to_owned(),
-        )
-    })?;
+    let gate = package_toolkit_for_rust_laravel::app::resolve::<dyn DecisionGate>()
+        .await
+        .map_err(|_| {
+            ApprovalsError::InvalidConfiguration(
+                "[APPROVALS_AUTHORIZATION] is on, but no DecisionGate is bound in the container.".to_owned(),
+            )
+        })?;
     if gate.allows(&config.authorization_ability.0, actor, subject).await? {
         Ok(())
     } else {

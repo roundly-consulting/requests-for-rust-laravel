@@ -17,9 +17,10 @@ use crate::models::Request;
 ///
 /// # Errors
 ///
-/// When the provider isn't registered.
+/// [`NoApplication`](package_toolkit_for_rust_laravel::app::NoApplication) outside a running
+/// application, or the container's error when the provider isn't registered.
 pub async fn requests() -> laravel::Result<Inject<dyn RequestsApi>> {
-    laravel::resolve::<dyn RequestsApi>().await
+    package_toolkit_for_rust_laravel::app::resolve::<dyn RequestsApi>().await
 }
 
 /// [`requests()`], with the package's error.

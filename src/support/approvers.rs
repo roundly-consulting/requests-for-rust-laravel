@@ -70,7 +70,7 @@ fn exists<M: GivesApprovals>(id: i64) -> Boxed<bool> {
 
 /// The running application's registry (an empty one when the provider didn't run).
 pub(crate) async fn registry() -> Arc<Approvers> {
-    match laravel::resolve::<Approvers>().await {
+    match package_toolkit_for_rust_laravel::app::resolve::<Approvers>().await {
         Ok(approvers) => Arc::from(approvers),
         Err(_) => Arc::new(Approvers::default()),
     }
