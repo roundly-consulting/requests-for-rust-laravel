@@ -47,11 +47,15 @@ pub use config::{RequestsConfig, Ttl};
 pub use contract::RequestsApi;
 pub use data::NewRequest;
 pub use enums::Status;
+/// Re-exported for [`Status`]'s `label()` and `options()`, so hosts need no enums line.
+pub use enums_for_rust_laravel::Helpers;
 pub use error::RequestsError;
 pub use fake::{RecordedDecision, RequestsFake};
 pub use helper::{PendingRequest, make, requests};
 pub use manager::RequestsManager;
 pub use models::{Request, RequestFactory};
+/// Re-exported: authors, actors and approvers are named as `ModelRef`s, so hosts need no toolkit line.
+pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 pub use provider::RequestsServiceProvider;
 pub use traits::HasRequests;
 

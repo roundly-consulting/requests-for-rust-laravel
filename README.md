@@ -29,13 +29,12 @@ messages.
 ## Installation
 
 Requires Rust 1.99 and Laravel Rust 0.2. Decisions run on `approvals-for-rust-laravel`, whose
-provider you register and whose `GivesApprovals` your models implement, and the examples build
-references with the toolkit's `ModelRef`:
+provider you register and whose `GivesApprovals` your models implement. `ModelRef` is re-exported
+at the crate root:
 
 ```bash
 cargo add requests-for-rust-laravel
 cargo add approvals-for-rust-laravel
-cargo add package-toolkit-for-rust-laravel
 ```
 
 Your app's own `laravel-rust` driver feature (`database-sqlite`, `database-postgres` or
@@ -62,7 +61,7 @@ impl HasRequests for User {}
 Ada asks for leave; her manager decides:
 
 ```rust
-use requests_for_rust_laravel::requests;
+use requests_for_rust_laravel::{ModelRef, requests};
 
 let request = ada
     .make_request()
