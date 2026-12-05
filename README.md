@@ -28,11 +28,19 @@ messages.
 
 ## Installation
 
-Requires Rust 1.99 and Laravel Rust 0.2. Decisions run on `approvals-for-rust-laravel`.
+Requires Rust 1.99 and Laravel Rust 0.2. Decisions run on `approvals-for-rust-laravel`, whose
+provider you register and whose `GivesApprovals` your models implement, and the examples build
+references with the toolkit's `ModelRef`:
 
 ```bash
-cargo add requests-for-rust-laravel --features postgres   # or mysql, sqlite
+cargo add requests-for-rust-laravel
+cargo add approvals-for-rust-laravel
+cargo add package-toolkit-for-rust-laravel
 ```
+
+Your app's own `laravel-rust` driver feature (`database-sqlite`, `database-postgres` or
+`database-mysql`) completes the build. The crate's `sqlite` / `postgres` / `mysql` features are for
+standalone builds, tests and docs.rs only.
 
 ## Usage
 
