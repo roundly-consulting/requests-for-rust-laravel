@@ -2,6 +2,14 @@
 //! `RequestScopesTest`, `RequestTest`, `RequestFactoryTest`, `StatusTest`, `HasRequestsTest`,
 //! `RequestBuilderTest`, `RequestManagerTest`).
 
+// Integer keys; `tests/string_keys.rs` covers the `uuid-*` / `ulid-*` builds.
+#![cfg(not(any(
+    feature = "uuid-keys",
+    feature = "ulid-keys",
+    feature = "uuid-ids",
+    feature = "ulid-ids"
+)))]
+
 mod common;
 
 use enums_for_rust_laravel::Helpers;
@@ -92,7 +100,7 @@ async fn the_model_answers_about_itself(app: Application) -> laravel::Result<()>
 }
 
 #[test]
-#[should_panic(expected = "the requests columns hold integer keys")]
+#[should_panic(expected = "the author columns hold integer keys")]
 fn the_factory_refuses_a_string_keyed_author() {
     let _ = Request::factory().authored_by(&package_toolkit_for_rust_laravel::reference::ModelRef::new("user", "x"));
 }

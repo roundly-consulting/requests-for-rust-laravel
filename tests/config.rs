@@ -1,6 +1,14 @@
 //! The settings: defaults, blanks, and the values that stop the application (the PHP
 //! `EnvStringConfigTest` and `ConfigContractTest`).
 
+// Integer keys; `tests/string_keys.rs` covers the `uuid-*` / `ulid-*` builds.
+#![cfg(not(any(
+    feature = "uuid-keys",
+    feature = "ulid-keys",
+    feature = "uuid-ids",
+    feature = "ulid-ids"
+)))]
+
 mod common;
 
 use laravel::testing::prelude::*;
@@ -130,5 +138,29 @@ async fn an_unsupported_key_type_stops_the_boot() {
             .err()
             .map_or_default(|error| error.to_string());
         assert!(error.contains(named), "{key}={value}: {error}");
+        assert!(error.contains("feature"), "the error names the feature: {error}");
     }
+}
+
+#[laravel::test]
+async fn the_key_types_take_the_php_spellings() {
+    // Case-insensitive and trimmed, as the PHP twin's `KeyType::fromConfig` reads them.
+    common::configure_with(
+        common::provider(),
+        &[
+            ("REQUESTS_KEY_TYPE", " BigInt "),
+            ("REQUESTS_PRIMARY_KEY_TYPE", "BIGINT"),
+        ],
+    )
+    .create()
+    .boot()
+    .await
+    .unwrap_or_else(|error| panic!("{error}"));
+    let error = common::configure_with(common::provider(), &[("REQUESTS_KEY_TYPE", "integer")])
+        .create()
+        .boot()
+        .await
+        .err()
+        .map_or_default(|error| error.to_string());
+    assert!(error.contains("requests.key_type"), "{error}");
 }

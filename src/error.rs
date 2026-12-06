@@ -50,16 +50,17 @@ pub enum RequestsError {
     #[status(422)]
     MixedApprovers,
 
-    /// A host model reference whose key isn't an integer: the requests and approvals columns hold
-    /// integer keys (`REQUESTS_KEY_TYPE=bigint`).
-    #[error("Only integer model keys are supported, [{}#{}] given.", .0.kind, .0.id)]
+    /// A host model reference whose key the columns don't hold: an author key other than
+    /// `REQUESTS_KEY_TYPE`'s, or an approver key other than approvals' (an integer by default, a
+    /// UUID or a ULID with a key feature), or a non-canonical spelling (`"05"`).
+    #[error("Only {} model keys are supported, [{}#{}] given.", crate::keys::accepted(), .0.kind, .0.id)]
     #[status(422)]
     UnsupportedKey(ModelRef),
 
     /// A request that isn't stored (it was deleted since it was read).
     #[error("Request [{0}] does not exist.")]
     #[status(404)]
-    MissingRequest(i64),
+    MissingRequest(crate::keys::RequestId),
 
     /// An approvals refusal: an outsider deciding (403), a finished round (409), an unknown
     /// workflow, a quorum the approvers can never meet (422). Responds with approvals' own status.

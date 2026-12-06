@@ -7,6 +7,8 @@ use approvals_for_rust_laravel::Flag;
 use laravel::config::Section;
 use package_toolkit_for_rust_laravel::config::{ConfigError, ensure_one_of};
 
+use crate::keys;
+
 /// The package's settings, read from the environment (the PHP twin's `config/requests.php`).
 ///
 /// Settings the PHP twin keeps in the config file without an env variable read `REQUESTS_<KEY>`
@@ -19,12 +21,17 @@ pub struct RequestsConfig {
     #[env("REQUESTS_RUN_MIGRATIONS", default = true)]
     pub run_migrations: bool,
 
-    /// The key type of the author columns (`REQUESTS_KEY_TYPE`): only `bigint` is supported.
+    /// The key type of the author columns (`REQUESTS_KEY_TYPE`): `bigint`, `uuid` or `ulid`
+    /// (case-insensitive; blank is `bigint`). It must be the type this build stores
+    /// ([`host_key_type`](crate::host_key_type)): `uuid` and `ulid` need the `uuid-keys` /
+    /// `ulid-keys` feature.
     #[env("REQUESTS_KEY_TYPE", default = "bigint")]
     pub key_type: String,
 
-    /// The requests table's own key type (`REQUESTS_PRIMARY_KEY_TYPE`): only `bigint`, because a
-    /// request is an approvals subject and approvals keys its subjects as integers.
+    /// The requests table's own key type (`REQUESTS_PRIMARY_KEY_TYPE`): `bigint`, `uuid` or `ulid`.
+    /// A request is the subject of its approval rounds, so it is approvals' host key type
+    /// ([`primary_key_type`](crate::primary_key_type)): `uuid` and `ulid` need the `uuid-ids` /
+    /// `ulid-ids` feature (or approvals' `uuid-keys` / `ulid-keys`).
     #[env("REQUESTS_PRIMARY_KEY_TYPE", default = "bigint")]
     pub primary_key_type: String,
 
@@ -55,14 +62,20 @@ impl RequestsConfig {
     ///
     /// # Errors
     ///
-    /// The first problem: a key type other than `bigint`, or a default TTL set in code outside
-    /// 1 to [`Ttl::MAX_MINUTES`] minutes.
+    /// The first problem: a key type other than the one this build stores, or a default TTL set
+    /// in code outside 1 to [`Ttl::MAX_MINUTES`] minutes.
     pub fn validate(&self) -> Result<(), ConfigError> {
-        ensure_one_of("requests.key_type", or_bigint(&self.key_type), &["bigint"])?;
-        ensure_one_of(
+        ensure_key_type(
+            "requests.key_type",
+            &self.key_type,
+            keys::host_key_type(),
+            "uuid-keys` or `ulid-keys",
+        )?;
+        ensure_key_type(
             "requests.primary_key_type",
-            or_bigint(&self.primary_key_type),
-            &["bigint"],
+            &self.primary_key_type,
+            keys::primary_key_type(),
+            "uuid-ids` or `ulid-ids",
         )?;
         if let Some(minutes) = self.default_ttl.0
             && !(1..=Ttl::MAX_MINUTES).contains(&minutes)
@@ -82,11 +95,22 @@ impl RequestsConfig {
     }
 }
 
-fn or_bigint(value: &str) -> &str {
-    match value.trim() {
-        "" => "bigint",
-        value => value,
+/// `value` read as PHP's `KeyType::fromConfig` does (case-insensitive, trimmed, blank is
+/// `bigint`) must be one of the three key types and the one this build stores.
+fn ensure_key_type(key: &str, value: &str, stored: &str, features: &str) -> Result<(), ConfigError> {
+    let key_type = match value.trim().to_ascii_lowercase() {
+        blank if blank.is_empty() => "bigint".to_owned(),
+        key_type => key_type,
+    };
+    ensure_one_of(key, &key_type, &["bigint", "uuid", "ulid"])?;
+    if key_type != stored {
+        return Err(ConfigError::invalid(
+            key,
+            value,
+            format!("expected {stored}, the type this build stores (enable the `{features}` feature for another)"),
+        ));
     }
+    Ok(())
 }
 
 /// A default time to live in minutes (1 to a hundred years), or none (blank).

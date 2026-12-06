@@ -1,5 +1,13 @@
 //! The crate follows the package rules.
 
+// Integer keys; `tests/string_keys.rs` covers the `uuid-*` / `ulid-*` builds.
+#![cfg(not(any(
+    feature = "uuid-keys",
+    feature = "ulid-keys",
+    feature = "uuid-ids",
+    feature = "ulid-ids"
+)))]
+
 mod common;
 
 use common::DIR;

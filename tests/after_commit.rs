@@ -2,6 +2,14 @@
 //! listener on the request model) is reported, never returned: the write is stored, so a caller
 //! must not retry it, and the package's own after-write events still fire.
 
+// Integer keys; `tests/string_keys.rs` covers the `uuid-*` / `ulid-*` builds.
+#![cfg(not(any(
+    feature = "uuid-keys",
+    feature = "ulid-keys",
+    feature = "uuid-ids",
+    feature = "ulid-ids"
+)))]
+
 mod common;
 
 use approvals_for_rust_laravel::ApprovalRequest;

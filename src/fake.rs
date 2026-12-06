@@ -18,7 +18,7 @@ use crate::support::draft;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RecordedDecision {
     /// The request's key.
-    pub request: i64,
+    pub request: crate::keys::RequestId,
     /// Who decided.
     pub actor: ModelRef,
     /// Why.
@@ -41,8 +41,8 @@ struct Records {
     approved: Vec<RecordedDecision>,
     rejected: Vec<RecordedDecision>,
     reopened: Vec<RecordedDecision>,
-    cancelled: Vec<i64>,
-    expired: Vec<i64>,
+    cancelled: Vec<crate::keys::RequestId>,
+    expired: Vec<crate::keys::RequestId>,
     expired_due: Vec<bool>,
 }
 
@@ -301,7 +301,7 @@ impl RequestsApi for RequestsFake {
     async fn create(&self, input: NewRequest) -> Result<Request, RequestsError> {
         self.record(|records| records.created.push(input.clone()));
         let mut request = draft::from(&input)?.unsaved(input);
-        request.id = -(self.keys.fetch_add(1, Ordering::Relaxed) + 1);
+        request.id = crate::keys::unsaved_id(self.keys.fetch_add(1, Ordering::Relaxed));
         Ok(request)
     }
 

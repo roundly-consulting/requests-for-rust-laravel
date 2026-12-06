@@ -20,9 +20,16 @@ All notable changes to `requests-for-rust-laravel` are documented in this file. 
   `RequestCreated`, `RequestStatusChanged`, `RequestRejected`, `RequestCancelled`,
   `RequestExpired`, `ApprovalRecorded` and `ApprovalRevoked` events.
 - `HasRequests` for authors, query scopes, a factory and `RequestsFake`.
+- UUID and ULID keys, as in PHP: authors with the `uuid-keys` / `ulid-keys` feature
+  (`REQUESTS_KEY_TYPE`), the requests' own key with `uuid-ids` / `ulid-ids`
+  (`REQUESTS_PRIMARY_KEY_TYPE`, approvals' host key, so they turn on approvals' key features).
+  `HostKey`, `RequestId`, `ApproverKey`, `host_key_type()`, `primary_key_type()` and
+  `parse_request_id()` name the build's types; the key settings take PHP's spellings.
 
 ### Fixed
 
+- `expire_due` pages on the request key itself instead of the framework's integer-only
+  `chunk_by_id`, so a UUID- or ULID-keyed table sweeps too.
 - A listener that fails after a write committed (approvals' `ApprovalRoundOpened`, a host listener
   on `Request`) is reported, not returned: `create`, `cancel`, `expire`, `reopen` and lone decisions
   return the stored request and still fire their events, so a retry never stores a second request.

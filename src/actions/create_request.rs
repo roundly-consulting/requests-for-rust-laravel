@@ -32,7 +32,7 @@ impl CreateRequest {
     /// # Errors
     ///
     /// [`RequestsError::MixedApprovers`] for flat approvers alongside stages,
-    /// [`RequestsError::UnsupportedKey`] for a string-keyed author or approver, and approvals'
+    /// [`RequestsError::UnsupportedKey`] for an author or approver key the columns don't hold, and approvals'
     /// refusal to open the round as [`RequestsError::Approvals`].
     pub async fn execute(&self, input: NewRequest) -> Result<Request, RequestsError> {
         let draft = draft::from(&input)?;

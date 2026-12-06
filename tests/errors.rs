@@ -1,5 +1,13 @@
 //! The status each error responds with: approvals' refusals keep approvals' own.
 
+// Integer keys; `tests/string_keys.rs` covers the `uuid-*` / `ulid-*` builds.
+#![cfg(not(any(
+    feature = "uuid-keys",
+    feature = "ulid-keys",
+    feature = "uuid-ids",
+    feature = "ulid-ids"
+)))]
+
 use approvals_for_rust_laravel::{ApprovalStatus, ApprovalsError};
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 use requests_for_rust_laravel::RequestsError;

@@ -1,6 +1,14 @@
 //! The PHP twin's contract fixtures: the requests table and a fixed scenario's status vocabulary,
 //! stored rows, approval rounds, event sequence and error messages.
 
+// Integer keys; `tests/string_keys.rs` covers the `uuid-*` / `ulid-*` builds.
+#![cfg(not(any(
+    feature = "uuid-keys",
+    feature = "ulid-keys",
+    feature = "uuid-ids",
+    feature = "ulid-ids"
+)))]
+
 mod common;
 
 use std::sync::{LazyLock, Mutex};

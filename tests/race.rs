@@ -4,6 +4,14 @@
 //! raised here on purpose, on the first attempt of a cancel, inside its transaction: PostgreSQL
 //! only, because the error must be the server's own `40P01`.
 
+// Integer keys; `tests/string_keys.rs` covers the `uuid-*` / `ulid-*` builds.
+#![cfg(not(any(
+    feature = "uuid-keys",
+    feature = "ulid-keys",
+    feature = "uuid-ids",
+    feature = "ulid-ids"
+)))]
+
 mod common;
 
 use std::sync::atomic::{AtomicBool, Ordering};

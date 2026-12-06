@@ -32,6 +32,16 @@ mysql = [
     "package-toolkit-for-rust-laravel/mysql",
     "approvals-for-rust-laravel/mysql",
 ]
+## Authors keyed by UUID (`REQUESTS_KEY_TYPE=uuid`) instead of an integer.
+uuid-keys = []
+## Authors keyed by ULID (`REQUESTS_KEY_TYPE=ulid`) instead of an integer.
+ulid-keys = []
+## The requests table's own key as a version 7 UUID (`REQUESTS_PRIMARY_KEY_TYPE=uuid`). A request is
+## an approvals subject, so approvals is built with `uuid-keys` too (its approvers are UUID-keyed).
+uuid-ids = ["approvals-for-rust-laravel/uuid-keys"]
+## The requests table's own key as a ULID (`REQUESTS_PRIMARY_KEY_TYPE=ulid`), with approvals'
+## `ulid-keys`.
+ulid-ids = ["approvals-for-rust-laravel/ulid-keys"]
 
 [package.metadata.docs.rs]
 features = ["sqlite"]

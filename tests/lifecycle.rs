@@ -2,6 +2,14 @@
 //! enforced graph (the PHP `ResolveRequestTest`, `ClosedRequestTest`, `CancelRequestTest`,
 //! `ExpireRequestTest`, `TransitionGuardTest`, `StatusLockTest`).
 
+// Integer keys; `tests/string_keys.rs` covers the `uuid-*` / `ulid-*` builds.
+#![cfg(not(any(
+    feature = "uuid-keys",
+    feature = "ulid-keys",
+    feature = "uuid-ids",
+    feature = "ulid-ids"
+)))]
+
 mod common;
 
 use approvals_for_rust_laravel::{Approval, ApprovalStatus, GivesApprovals};

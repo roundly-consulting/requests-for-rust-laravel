@@ -2,11 +2,12 @@ use approvals_for_rust_laravel::{HasApprovals, RequiresApproval};
 use laravel::db::{Condition, col};
 use laravel::model::{Faker, IntoCreate, create, factory, model, update};
 use laravel::time::Timestamp;
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 use serde_json::Value;
 
 use crate::enums::Status;
 use crate::error::RequestsError;
+use crate::keys::{self, ApproverKey, HostKey, RequestId};
 use crate::support::time;
 
 /// One request (`requests`): its status, who authored it, what it is about, the keys of the
@@ -18,15 +19,15 @@ use crate::support::time;
 #[model(morph = "request")]
 #[derive(Default)]
 pub struct Request {
-    /// The key.
-    pub id: i64,
+    /// The key: an integer, or a UUID / ULID with the `uuid-ids` / `ulid-ids` feature.
+    pub id: RequestId,
     /// Where it is in its lifecycle.
     #[default]
     pub status: Status,
     /// The author's morph name; `None` without an author.
     pub author_type: Option<String>,
-    /// The author's key.
-    pub author_id: Option<i64>,
+    /// The author's key: an integer, or a UUID / ULID with the `uuid-keys` / `ulid-keys` feature.
+    pub author_id: Option<HostKey>,
     /// What kind of request it is (the host's own vocabulary).
     pub r#type: Option<String>,
     /// Its title.
@@ -106,13 +107,13 @@ impl Request {
         Self::status.eq(Status::New) & Self::expires_at.is_not_null() & Self::expires_at.lt(Some(moment))
     }
 
-    /// Requests authored by `author`. A non-integer key matches nothing (the columns hold
-    /// integers).
+    /// Requests authored by `author`. A key the author columns don't hold, or a non-canonical
+    /// spelling of one (`"05"`), matches nothing.
     #[must_use]
     pub fn authored_by(author: &ModelRef) -> Condition {
-        match author.id {
-            RefKey::Int(id) => Self::author_type.eq(Some(author.kind.clone())) & Self::author_id.eq(Some(id)),
-            RefKey::String(_) => laravel::db::any(Vec::<Condition>::new()),
+        match keys::parse(&author.id) {
+            Some(id) => Self::author_type.eq(Some(author.kind.clone())) & Self::author_id.eq(Some(id)),
+            None => laravel::db::any(Vec::<Condition>::new()),
         }
     }
 
@@ -120,7 +121,7 @@ impl Request {
     #[must_use]
     pub fn author(&self) -> Option<ModelRef> {
         match (&self.author_type, self.author_id) {
-            (Some(kind), Some(id)) => Some(ModelRef::new(kind.clone(), RefKey::Int(id))),
+            (Some(kind), Some(id)) => Some(ModelRef::new(kind.clone(), id)),
             _ => None,
         }
     }
@@ -128,16 +129,16 @@ impl Request {
     /// This request as a host-model reference (`request`, its key): what approvals stores.
     #[must_use]
     pub fn model_ref(&self) -> ModelRef {
-        ModelRef::new(<Self as laravel::model::Model>::META.morph, RefKey::Int(self.id))
+        ModelRef::new(<Self as laravel::model::Model>::META.morph, self.id)
     }
 
     /// The declared approvers' keys, in order.
     #[must_use]
-    pub fn required_approver_ids(&self) -> Vec<i64> {
+    pub fn required_approver_ids(&self) -> Vec<ApproverKey> {
         self.require_approvals_from
             .as_ref()
             .and_then(Value::as_array)
-            .map_or_default(|ids| ids.iter().filter_map(Value::as_i64).collect())
+            .map_or_default(|ids| ids.iter().filter_map(keys::approver_from_json).collect())
     }
 
     /// Whether it is open and past its deadline.
@@ -249,16 +250,16 @@ impl RequestFactory {
 
     /// Declaring the approvers keyed `ids`.
     #[must_use]
-    pub fn requiring(self, ids: impl IntoIterator<Item = i64>) -> Self {
-        let ids: Vec<i64> = ids.into_iter().collect();
-        self.state(move |request, _| request.require_approvals_from(Some(Value::from(ids.clone()))))
+    pub fn requiring(self, ids: impl IntoIterator<Item = ApproverKey>) -> Self {
+        let ids = Value::Array(ids.into_iter().map(keys::approver_json).collect());
+        self.state(move |request, _| request.require_approvals_from(Some(ids.clone())))
     }
 
     /// Authored by `author`.
     ///
     /// # Panics
     ///
-    /// When the reference has a non-integer key (the requests columns hold integers).
+    /// When the reference's key isn't one the author columns hold ([`HostKey`]).
     #[must_use]
     pub fn authored_by(self, author: &ModelRef) -> Self {
         let (kind, id) = parts(author);
@@ -268,12 +269,14 @@ impl RequestFactory {
 
 // A factory is test tooling: a string key here is a mistake in the test, not host input.
 #[allow(clippy::panic)]
-fn parts(reference: &ModelRef) -> (String, i64) {
-    match reference.id {
-        RefKey::Int(id) => (reference.kind.clone(), id),
-        RefKey::String(ref id) => panic!(
-            "the requests columns hold integer keys; [{}] has the key [{id}]",
-            reference.kind
+fn parts(reference: &ModelRef) -> (String, HostKey) {
+    match keys::parse(&reference.id) {
+        Some(id) => (reference.kind.clone(), id),
+        None => panic!(
+            "the author columns hold {} keys; [{}] has the key [{}]",
+            keys::described(keys::host_key_type()),
+            reference.kind,
+            reference.id
         ),
     }
 }

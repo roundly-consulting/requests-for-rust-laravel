@@ -2,19 +2,20 @@
 //! [`requests()`](crate::requests), so a fake sees each call.
 
 use laravel::model::Model;
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::enums::Status;
 use crate::error::RequestsError;
 use crate::helper::{PendingRequest, api, make};
+use crate::keys::HostKey;
 use crate::models::Request;
 
-fn reference<M: Model<Key = i64>>(model: &M) -> ModelRef {
-    ModelRef::new(M::META.morph, RefKey::Int(*M::META.key.get(model)))
+fn reference<M: Model<Key = HostKey>>(model: &M) -> ModelRef {
+    ModelRef::new(M::META.morph, *M::META.key.get(model))
 }
 
 /// A host model that authors requests (a user, a team). The PHP `HasRequests` concern.
-pub trait HasRequests: Model<Key = i64> + Send + Sync + 'static {
+pub trait HasRequests: Model<Key = HostKey> + Send + Sync + 'static {
     /// The requests it authored, oldest first.
     fn authored_requests(&self) -> impl Future<Output = Result<Vec<Request>, RequestsError>> + Send {
         let me = reference(self);

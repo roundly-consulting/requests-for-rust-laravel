@@ -35,6 +35,7 @@ mod error;
 pub mod events;
 mod fake;
 mod helper;
+mod keys;
 /// The listener that mirrors approval rounds onto requests.
 pub mod listeners;
 mod manager;
@@ -52,6 +53,7 @@ pub use enums_for_rust_laravel::Helpers;
 pub use error::RequestsError;
 pub use fake::{RecordedDecision, RequestsFake};
 pub use helper::{PendingRequest, make, requests};
+pub use keys::{ApproverKey, HostKey, RequestId, host_key_type, parse_request_id, primary_key_type};
 pub use manager::RequestsManager;
 pub use models::{Request, RequestFactory};
 /// Re-exported: authors, actors and approvers are named as `ModelRef`s, so hosts need no toolkit line.
