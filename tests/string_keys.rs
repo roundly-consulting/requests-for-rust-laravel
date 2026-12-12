@@ -279,3 +279,34 @@ async fn a_key_type_other_than_the_build_stores_stops_the_boot() {
     .await
     .unwrap_or_else(|error| panic!("{error}"));
 }
+
+// Laravel Rust binds a ULID upper case and PHP's `HasUlids` stores it lower case, so a cursor over
+// lower-case request keys never moves: the expiry stops with an error instead of repeating a page
+// forever.
+#[cfg(feature = "ulid-ids")]
+#[laravel::test(app = keyed)]
+async fn expiring_lower_case_ulids_stops_instead_of_looping(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    for _ in 0..2 {
+        let request = Request::factory().expired().create().await?;
+        laravel::db::table("requests")
+            .filter(laravel::db::col("id").eq(request.id))
+            .update(laravel::db::values! { id: request.id.to_string().to_ascii_lowercase() })
+            .await?;
+    }
+    let api = requests().await?;
+    let expired = tokio::time::timeout(std::time::Duration::from_secs(30), api.expire_due(true, 1)).await;
+    let Ok(expired) = expired else {
+        panic!("it repeated a page forever");
+    };
+    // SQLite compares bytes: every lower-case key sorts after the upper-case cursor, so the walk
+    // must stop with an error. PostgreSQL's default collation orders letters case-insensitively,
+    // so there it may finish.
+    if std::env::var("DB_CONNECTION").map_or(true, |connection| connection == "sqlite") {
+        let Err(error) = expired else {
+            panic!("the expiry must stop with an error, got {expired:?}");
+        };
+        assert!(error.to_string().contains("did not move past"), "{error}");
+    }
+    Ok(())
+}
