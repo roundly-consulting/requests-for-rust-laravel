@@ -20,3 +20,13 @@ async fn the_manager_errors_outside_an_application() {
     let due = RequestsManager.expire_due(true, 100).await;
     assert!(matches!(due, Err(RequestsError::Framework(_))));
 }
+
+#[tokio::test]
+async fn the_fake_errors_outside_an_application_instead_of_panicking() {
+    let created = requests_for_rust_laravel::RequestsFake::new()
+        .create(NewRequest::new())
+        .await;
+    assert!(
+        matches!(created, Err(RequestsError::Framework(ref error)) if error.downcast_ref::<NoApplication>().is_some())
+    );
+}

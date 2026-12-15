@@ -299,6 +299,8 @@ fn decision(request: &Request, actor: &ModelRef, reason: Option<String>) -> Reco
 #[async_trait]
 impl RequestsApi for RequestsFake {
     async fn create(&self, input: NewRequest) -> Result<Request, RequestsError> {
+        // The default TTL comes from the config, which only a running application has.
+        package_toolkit_for_rust_laravel::app::ensure_running("RequestsFake")?;
         self.record(|records| records.created.push(input.clone()));
         let mut request = draft::from(&input)?.unsaved(input);
         request.id = crate::keys::unsaved_id(self.keys.fetch_add(1, Ordering::Relaxed));

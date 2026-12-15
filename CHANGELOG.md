@@ -28,6 +28,8 @@ All notable changes to `requests-for-rust-laravel` are documented in this file. 
 
 ### Fixed
 
+- `RequestsFake::create` returns `NoApplication` outside a running application instead of
+  panicking on the default TTL, as the manager does.
 - `expire_due` pages on the request key itself instead of the framework's integer-only
   `chunk_by_id`, so a UUID- or ULID-keyed table sweeps too.
 - A listener that fails after a write committed (approvals' `ApprovalRoundOpened`, a host listener
