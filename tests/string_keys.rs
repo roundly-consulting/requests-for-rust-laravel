@@ -310,3 +310,18 @@ async fn expiring_lower_case_ulids_stops_instead_of_looping(app: Application) ->
     }
     Ok(())
 }
+
+// Approvals keys approvers by ULID in this build and reads either case as one key (a UUID only in
+// lower case, so no `uuid-ids` twin).
+#[cfg(feature = "ulid-ids")]
+#[laravel::test(app = keyed)]
+async fn a_fake_decision_matches_the_approver_in_either_case(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let bob = reviewer("bob").await?;
+    let request = make().create().await?;
+    let fake = RequestsFake::new();
+    let spelled = ModelRef::new(ModelRef::of(&bob).kind, other_case(&ModelRef::of(&bob).id));
+    fake.approve(&request, &spelled, None).await?;
+    fake.assert_approved(&request, Some(&ModelRef::of(&bob)), None);
+    Ok(())
+}

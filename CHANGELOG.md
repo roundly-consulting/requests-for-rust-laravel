@@ -28,6 +28,8 @@ All notable changes to `requests-for-rust-laravel` are documented in this file. 
 
 ### Fixed
 
+- The fake's decision assertions match the actor's key in any spelling approvals reads as the
+  same approver (a ULID in either case, `5` and `"5"`).
 - `RequestsFake::create` returns `NoApplication` outside a running application instead of
   panicking on the default TTL, as the manager does.
 - `expire_due` pages on the request key itself instead of the framework's integer-only

@@ -26,11 +26,16 @@ pub struct RecordedDecision {
 }
 
 impl RecordedDecision {
-    /// Whether it is about `request` (by `actor`, with `reason`, when given).
+    /// Whether it is about `request` (by `actor`, with `reason`, when given). The actor's key
+    /// matches in any spelling approvals reads as the same approver (`5` and `"5"`, a ULID in
+    /// either case).
     #[must_use]
     pub fn matches(&self, request: &Request, actor: Option<&ModelRef>, reason: Option<&str>) -> bool {
         self.request == request.id
-            && actor.is_none_or(|actor| &self.actor == actor)
+            && actor.is_none_or(|actor| {
+                self.actor.kind == actor.kind
+                    && approvals_for_rust_laravel::support::keys::same(&self.actor.id, &actor.id)
+            })
             && reason.is_none_or(|reason| self.reason.as_deref() == Some(reason))
     }
 }

@@ -186,3 +186,14 @@ async fn tells_two_created_requests_apart(app: Application) -> laravel::Result<(
     assert!(!fake.approved()[0].matches(&second, None, None));
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn a_recorded_decision_matches_any_spelling_of_the_actors_key(app: Application) -> laravel::Result<()> {
+    let bob = user("bob").await?;
+    let request = make().create().await?;
+    let fake = fake(&app);
+    let by_text = package_toolkit_for_rust_laravel::reference::ModelRef::new(r(&bob).kind, bob.id.to_string());
+    requests().await?.approve(&request, &by_text, None).await?;
+    fake.assert_approved(&request, Some(&r(&bob)), None);
+    Ok(())
+}
