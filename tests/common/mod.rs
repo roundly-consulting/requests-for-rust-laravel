@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use approvals_for_rust_laravel::{ApprovalsServiceProvider, DecisionGate, GivesApprovals};
+use approvals_for_rust_laravel::{ApprovalsServiceProvider, DecisionGate, GivesApprovals, SoftDeletable};
 use laravel::foundation::ApplicationBuilder;
 use laravel::model::{create, model};
 use laravel::testing::prelude::*;
@@ -31,9 +31,11 @@ pub struct User {
 
 impl HasRequests for User {}
 
-impl GivesApprovals for User {
+impl SoftDeletable for User {
     const DELETED_AT: Option<&'static str> = Some("deleted_at");
+}
 
+impl GivesApprovals for User {
     // A user named `boss` carries five votes: the weighted rule's fixture.
     fn approval_weight(&self, _approvable: Option<&ModelRef>) -> i64 {
         if self.name == "boss" { 5 } else { 1 }

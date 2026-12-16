@@ -11,7 +11,7 @@
     feature = "ulid-ids"
 ))]
 
-use approvals_for_rust_laravel::{ApprovalStatus, ApprovalsServiceProvider, GivesApprovals};
+use approvals_for_rust_laravel::{ApprovalStatus, ApprovalsServiceProvider, GivesApprovals, SoftDeletable};
 use laravel::model::{create, model};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -54,9 +54,11 @@ pub struct Reviewer {
     pub deleted_at: Option<Timestamp>,
 }
 
-impl GivesApprovals for Reviewer {
+impl SoftDeletable for Reviewer {
     const DELETED_AT: Option<&'static str> = Some("deleted_at");
 }
+
+impl GivesApprovals for Reviewer {}
 
 fn configure(key_type: &str, primary_key_type: &str) -> laravel::foundation::ApplicationBuilder {
     let connection = std::env::var("DB_CONNECTION").unwrap_or_else(|_| "sqlite".to_owned());

@@ -1,9 +1,9 @@
 //! One row per request: its status, author, details, declared approvers' keys and deadline.
 //! Soft-deleted through `deleted_at`.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("requests", |table| {
             // `REQUESTS_PRIMARY_KEY_TYPE`: approvals' host key type, because a request is the

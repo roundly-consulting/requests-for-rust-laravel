@@ -56,7 +56,7 @@ impl RequestsServiceProvider {
     }
 
     /// Registers the approver model `M`: when a reopen replays a finished round, a named approver
-    /// of this type that no longer exists (or is trashed, per [`GivesApprovals::DELETED_AT`])
+    /// of this type that no longer exists (or is trashed, per its `SoftDeletable::DELETED_AT`)
     /// refuses the reopen. An unregistered type can't be loaded, so it counts as existing.
     #[must_use]
     pub fn approver<M: GivesApprovals>(mut self) -> Self {

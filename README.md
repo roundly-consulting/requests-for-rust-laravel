@@ -28,7 +28,7 @@ messages.
 
 ## Installation
 
-Requires Rust 1.99 and Laravel Rust 0.2. Decisions run on `approvals-for-rust-laravel`, whose
+Requires Rust 1.99 and Laravel Rust 0.3. Decisions run on `approvals-for-rust-laravel`, whose
 provider you register and whose `GivesApprovals` your models implement. `ModelRef` is re-exported
 at the crate root:
 
@@ -51,7 +51,7 @@ requests-for-rust-laravel = { version = "0.1", features = ["uuid-keys", "uuid-id
 Register both providers and let your users author and decide requests:
 
 ```rust
-use approvals_for_rust_laravel::{ApprovalsServiceProvider, GivesApprovals};
+use approvals_for_rust_laravel::{ApprovalsServiceProvider, GivesApprovals, SoftDeletable};
 use requests_for_rust_laravel::{HasRequests, RequestsServiceProvider};
 
 Application::configure().with_providers(|providers| {
@@ -60,6 +60,7 @@ Application::configure().with_providers(|providers| {
 });
 
 impl GivesApprovals for User {}
+impl SoftDeletable for User {} // or `const DELETED_AT: Option<&'static str> = Some("deleted_at");`
 impl HasRequests for User {}
 ```
 

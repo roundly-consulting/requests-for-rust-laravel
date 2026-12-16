@@ -61,11 +61,8 @@ impl Approvers {
 
 fn exists<M: GivesApprovals>(id: ApproverKey) -> Boxed<bool> {
     Box::pin(async move {
-        let query = database::query::<M>().filter(col(format!("{}.{}", M::META.table, M::META.key.name())).eq(id));
-        let query = match <M as GivesApprovals>::DELETED_AT {
-            Some(column) => query.filter(col(format!("{}.{column}", M::META.table)).is_null()),
-            None => query,
-        };
+        let query = database::query_without_trashed::<M>()
+            .filter(col(format!("{}.{}", M::META.table, M::META.key.name())).eq(id));
         Ok(query.first().await?.is_some())
     })
 }

@@ -6,6 +6,13 @@ All notable changes to `requests-for-rust-laravel` are documented in this file. 
 
 ## Unreleased
 
+### Changed
+
+- Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
+- Approver models implement the toolkit's `SoftDeletable` (through approvals' `GivesApprovals`):
+  move `const DELETED_AT` from `impl GivesApprovals` to `impl SoftDeletable for <Model>`. A trashed
+  approver still refuses a reopen.
+
 ### Added
 
 - Requests with an author, type, title, description and JSON meta, on the `requests` table of
