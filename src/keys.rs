@@ -22,9 +22,10 @@ compile_error!("enable one of the `ulid-ids` and `uuid-ids` features, not both")
 /// `ulid-keys` / `uuid-keys` feature (`REQUESTS_KEY_TYPE`).
 #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
 pub type HostKey = i64;
-/// An author's key (the `ulid-keys` feature).
+/// An author's key (the `ulid-keys` feature): the toolkit's `LowerUlid`, bound and stored lower
+/// case as PHP's `HasUlids` writes it.
 #[cfg(feature = "ulid-keys")]
-pub type HostKey = laravel::str::Ulid;
+pub type HostKey = package_toolkit_for_rust_laravel::ulid::LowerUlid;
 /// An author's key (the `uuid-keys` feature).
 #[cfg(feature = "uuid-keys")]
 pub type HostKey = laravel::str::Uuid;
@@ -79,8 +80,8 @@ pub(crate) fn accepted() -> String {
 
 /// `key` as an author key, only in a canonical spelling, so one row never answers to many keys:
 /// an integer as `5` or `"5"` (never `"05"`, `"+5"`, `" 5"`); a UUID in its lowercase hyphenated
-/// form; a ULID in its 26 characters, all upper case (as `Ulid` prints it) or all lower case (as
-/// PHP's `HasUlids` stores it).
+/// form; a ULID in its 26 characters, all lower case (as PHP's `HasUlids` and this build store it)
+/// or all upper case (as `Ulid` prints it), never mixed.
 #[must_use]
 pub fn parse(key: &RefKey) -> Option<HostKey> {
     #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
@@ -152,7 +153,32 @@ pub(crate) fn unsaved_id(n: i64) -> RequestId {
     ]
     .iter()
     .find_map(parse_request_id)
-    .unwrap_or_default()
+    .unwrap_or_else(<RequestId as Unmatched>::unmatched)
+}
+
+/// A key of each type this crate stores that matches no row (`0`, the nil UUID, the zero ULID):
+/// an unsaved request's key. The toolkit's `LowerUlid` has no `Default`.
+pub(crate) trait Unmatched {
+    /// The key that matches no row.
+    fn unmatched() -> Self;
+}
+
+impl Unmatched for i64 {
+    fn unmatched() -> Self {
+        0
+    }
+}
+
+impl Unmatched for laravel::str::Uuid {
+    fn unmatched() -> Self {
+        Self::nil()
+    }
+}
+
+impl Unmatched for package_toolkit_for_rust_laravel::ulid::LowerUlid {
+    fn unmatched() -> Self {
+        laravel::str::Ulid::from(0_u128).into()
+    }
 }
 
 /// A request key given as text (a route segment, a `ModelRef`): canonical spellings only.
@@ -204,7 +230,8 @@ mod tests {
     fn ulid_author_keys_are_canonical() {
         let spelled = "01HZY3M5Q8V2N4K6R9T0W1X2Y3";
         let parsed = parse(&RefKey::String(spelled.into()));
-        assert_eq!(parsed.map(|id| id.to_string()).as_deref(), Some(spelled));
+        // Stored and printed lower case, as PHP's `HasUlids` writes it: the same key.
+        assert_eq!(parsed.map(|id| id.to_string()), Some(spelled.to_lowercase()));
         assert_eq!(parse(&RefKey::String(spelled.to_lowercase())), parsed);
         assert_eq!(parse(&RefKey::String("01HZY3M5Q8V2N4K6R9T0W1x2y3".into())), None);
         assert_eq!(parse(&RefKey::Int(5)), None);

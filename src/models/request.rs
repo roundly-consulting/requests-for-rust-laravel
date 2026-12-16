@@ -17,7 +17,6 @@ use crate::support::time;
 /// Stored in approvals under the morph name `request`: a request's approval rounds name it as
 /// their subject.
 #[model(morph = "request")]
-#[derive(Default)]
 pub struct Request {
     /// The key: an integer, or a UUID / ULID with the `uuid-ids` / `ulid-ids` feature.
     pub id: RequestId,
@@ -46,6 +45,29 @@ pub struct Request {
     pub updated_at: Option<Timestamp>,
     /// When it was trashed (soft-deleted).
     pub deleted_at: Option<Timestamp>,
+}
+
+impl Default for Request {
+    /// An unsaved request: a key that matches no row (`0`, the nil UUID or the zero ULID), every
+    /// other field empty.
+    fn default() -> Self {
+        Self {
+            id: <RequestId as keys::Unmatched>::unmatched(),
+            status: Status::default(),
+            author_type: None,
+            author_id: None,
+            r#type: None,
+            title: None,
+            description: None,
+            meta: None,
+            require_approvals_from: None,
+            expires_at: None,
+            created_at: None,
+            updated_at: None,
+            deleted_at: None,
+            __connection: laravel::model::__Connection::default(),
+        }
+    }
 }
 
 impl HasApprovals for Request {}

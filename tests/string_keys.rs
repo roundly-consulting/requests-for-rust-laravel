@@ -96,14 +96,10 @@ async fn reviewer(name: &str) -> laravel::Result<Reviewer> {
     create!(Reviewer { name: name }).await
 }
 
-/// `id` in the other case: a lower-case ULID (what PHP's `HasUlids` stores) or an upper-case UUID.
+/// `id` in the other case: both print lower case (a ULID as PHP's `HasUlids` stores it), so an
+/// upper-case ULID or UUID.
 fn other_case(id: &RefKey) -> String {
-    let id = id.to_string();
-    if id.len() == 26 {
-        id.to_lowercase()
-    } else {
-        id.to_uppercase()
-    }
+    id.to_string().to_uppercase()
 }
 
 #[laravel::test(app = keyed)]
@@ -194,7 +190,7 @@ async fn keys_the_build_does_not_store_are_refused(app: Application) -> laravel:
     let alice = reviewer("alice").await?;
 
     // An author key of another type, or another spelling of a UUID, is refused before anything is
-    // written; a lower-case ULID is the same author (PHP's `HasUlids` stores that spelling).
+    // written; an upper-case ULID is the same author, stored lower case as PHP's `HasUlids` does.
     let wrong_author = if host_key_type() == "bigint" {
         ModelRef::new("member", "0193b6a2-6f1e-7c3a-9d2b-4c5e6f708192")
     } else {
@@ -206,6 +202,11 @@ async fn keys_the_build_does_not_store_are_refused(app: Application) -> laravel:
     let made = make().author(respelled.clone()).create().await;
     if host_key_type() == "ulid" {
         assert_eq!(made?.author(), Some(ModelRef::of(&author)));
+        let stored: Vec<String> = laravel::db::table("requests")
+            .select(["author_id"])
+            .pluck("author_id")
+            .await?;
+        assert_eq!(stored, vec![ModelRef::of(&author).id.to_string().to_lowercase()]);
         assert_eq!(
             Request::query()
                 .filter(Request::authored_by(&respelled))
@@ -282,34 +283,23 @@ async fn a_key_type_other_than_the_build_stores_stops_the_boot() {
     .unwrap_or_else(|error| panic!("{error}"));
 }
 
-// Laravel Rust binds a ULID upper case and PHP's `HasUlids` stores it lower case, so a cursor over
-// lower-case request keys never moves: the expiry stops with an error instead of repeating a page
-// forever.
+// Q28: ULID request keys bind and store lower case, as PHP's `HasUlids` writes them, so the expiry's
+// keyset walks the rows PHP wrote: the cursor moves past each lower-case key.
 #[cfg(feature = "ulid-ids")]
 #[laravel::test(app = keyed)]
-async fn expiring_lower_case_ulids_stops_instead_of_looping(app: Application) -> laravel::Result<()> {
+async fn expiring_lower_case_ulids_walks_every_row(app: Application) -> laravel::Result<()> {
     let _ = &app;
-    for _ in 0..2 {
-        let request = Request::factory().expired().create().await?;
-        laravel::db::table("requests")
-            .filter(laravel::db::col("id").eq(request.id))
-            .update(laravel::db::values! { id: request.id.to_string().to_ascii_lowercase() })
-            .await?;
+    for _ in 0..3 {
+        Request::factory().expired().create().await?;
     }
+    let ids: Vec<String> = laravel::db::table("requests").select(["id"]).pluck("id").await?;
+    assert!(ids.iter().all(|id| *id == id.to_lowercase()), "{ids:?}");
     let api = requests().await?;
-    let expired = tokio::time::timeout(std::time::Duration::from_secs(30), api.expire_due(true, 1)).await;
+    let expired = tokio::time::timeout(std::time::Duration::from_secs(30), api.expire_due(false, 1)).await;
     let Ok(expired) = expired else {
         panic!("it repeated a page forever");
     };
-    // SQLite compares bytes: every lower-case key sorts after the upper-case cursor, so the walk
-    // must stop with an error. PostgreSQL's default collation orders letters case-insensitively,
-    // so there it may finish.
-    if std::env::var("DB_CONNECTION").map_or(true, |connection| connection == "sqlite") {
-        let Err(error) = expired else {
-            panic!("the expiry must stop with an error, got {expired:?}");
-        };
-        assert!(error.to_string().contains("did not move past"), "{error}");
-    }
+    assert_eq!(expired?, 3);
     Ok(())
 }
 

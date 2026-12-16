@@ -41,14 +41,14 @@ impl ExpireDueRequests {
             let Some(last) = page.last().map(|request| request.id) else {
                 break;
             };
-            // A key at or before the cursor means the next page would repeat this one forever:
-            // Laravel Rust binds a ULID upper case, so lower-case ULIDs (PHP's `HasUlids`) all
-            // compare greater.
+            // A key at or before the cursor means the next page would repeat this one forever: a
+            // table that mixes ULID cases (rows written upper case next to `HasUlids`' lower case)
+            // doesn't page in time order.
             if let Some(after) = after
                 && page.iter().any(|request| request.id <= after)
             {
                 return Err(laravel::Error::msg(format!(
-                    "Paging [requests] stopped: the keys did not move past [{after}]. ULID keys must be stored upper case."
+                    "Paging [requests] stopped: the keys did not move past [{after}]. ULID keys must be stored lower case."
                 ))
                 .into());
             }

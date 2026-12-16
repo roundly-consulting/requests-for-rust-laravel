@@ -87,7 +87,6 @@ impl Draft {
     pub(crate) fn unsaved(self, input: NewRequest) -> crate::models::Request {
         let (author_type, author_id) = self.author.map_or((None, None), |(kind, id)| (Some(kind), Some(id)));
         crate::models::Request {
-            id: keys::RequestId::default(),
             status: input.status,
             author_type,
             author_id,
