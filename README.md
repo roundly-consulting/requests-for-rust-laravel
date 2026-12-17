@@ -28,7 +28,7 @@ messages.
 
 ## Installation
 
-Requires Rust 1.99 and Laravel Rust 0.3. Decisions run on `approvals-for-rust-laravel`, whose
+Requires Rust 1.99 and Laravel Rust 0.4. Decisions run on `approvals-for-rust-laravel`, whose
 provider you register and whose `GivesApprovals` your models implement. `ModelRef` is re-exported
 at the crate root:
 

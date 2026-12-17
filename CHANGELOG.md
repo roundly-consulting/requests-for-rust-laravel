@@ -4,6 +4,16 @@ All notable changes to `requests-for-rust-laravel` are documented in this file. 
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- Builds on Laravel Rust 0.4 (`laravel-rust = "0.4"`), `package-toolkit-for-rust-laravel` 0.2,
+  `enums-for-rust-laravel` 0.2 and `approvals-for-rust-laravel` 0.2.
+- **Breaking:** with `ulid-keys`, `HostKey` is `laravel::str::Ulid` (the toolkit's `LowerUlid` is
+  gone); with `ulid-ids`, `RequestId` / `ApproverKey` follow approvals' `HostKey` to it too. Keys still
+  bind, store and print lower case, and a mixed-case author key is still refused.
+
 ## 0.1.0 - 2026-12-16
 
 ### Changed
